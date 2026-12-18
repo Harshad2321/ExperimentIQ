@@ -1,0 +1,51 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-experimentiq}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-experimentiq_pass}
+      POSTGRES_DB: ${POSTGRES_DB:-experimentiq}
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-experimentiq} -d ${POSTGRES_DB:-experimentiq}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    environment:
+      DATABASE_URL: postgresql+psycopg2://${POSTGRES_USER:-experimentiq}:${POSTGRES_PASSWORD:-experimentiq_pass}@db:5432/${POSTGRES_DB:-experimentiq}
+      DATASET_PATH: ./data/hillstrom.csv
+      AUTO_INGEST_ON_STARTUP: "true"
+      EXPECTED_TREATMENT_RATIO: "0.5"
+      ALPHA: "0.05"
+      TARGET_POWER: "0.80"
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    ports:
+      - "5173:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+
+volumes:
+  pgdata:
