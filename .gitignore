@@ -1,0 +1,24 @@
+# Dependencies
+frontend/node_modules/
+node_modules/
+
+# Python
+.venv/
+backend/.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+
+# Environment and secrets
+.env
+.env.*
+!.env.example
+
+# Build output
+frontend/dist/
+coverage/
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
